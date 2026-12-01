@@ -1,0 +1,6 @@
+/registry-web-ui
+/dist/
+.superpowers/
+docs/superpowers/
+.serena/
+.remember/

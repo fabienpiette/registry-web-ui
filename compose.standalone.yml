@@ -1,0 +1,45 @@
+# Portainer stack: registry + web UI.
+# Portainer > Stacks > Add stack > "Repository" (or paste this file into "Web editor").
+# Variables to set in the stack's "Environment variables" tab:
+#   REGISTRY_PUBLIC_HOST  e.g. registry.example.com (shown in docker pull commands)
+#   UI_USERNAME / UI_PASSWORD  web UI credentials
+
+services:
+  registry:
+    image: registry:3
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      # Required to delete images from the UI.
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"
+      # Registry authentication (optional): uncomment and mount an htpasswd file
+      # (htpasswd -Bbn user password > auth/htpasswd).
+      # REGISTRY_AUTH: htpasswd
+      # REGISTRY_AUTH_HTPASSWD_REALM: Registry
+      # REGISTRY_AUTH_HTPASSWD_PATH: /auth/htpasswd
+    volumes:
+      - registry-data:/var/lib/registry
+      # - ./auth:/auth:ro
+
+  registry-ui:
+    image: ghcr.io/fabienpiette/registry-web-ui:latest
+    # To build the image straight from the Git repository in Portainer, replace "image" with:
+    # build: .
+    restart: unless-stopped
+    depends_on:
+      - registry
+    ports:
+      - "8080:8080"
+    environment:
+      REGISTRY_URL: http://registry:5000
+      REGISTRY_PUBLIC_HOST: ${REGISTRY_PUBLIC_HOST:-localhost:5000}
+      # If the registry uses htpasswd:
+      # REGISTRY_USERNAME: ${REGISTRY_USERNAME}
+      # REGISTRY_PASSWORD: ${REGISTRY_PASSWORD}
+      UI_USERNAME: ${UI_USERNAME:-admin}
+      UI_PASSWORD: ${UI_PASSWORD:?Set UI_PASSWORD in the stack variables}
+      READ_ONLY: ${READ_ONLY:-false}
+
+volumes:
+  registry-data:

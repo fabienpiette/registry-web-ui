@@ -1,0 +1,36 @@
+# Portainer stack in Git mode: Portainer clones this repository and builds the image itself.
+# Every value comes from the stack environment (see stack.env.example).
+# The registry runs in another stack (service `registry`, on the network $REGISTRY_NETWORK).
+# For an all-in-one install (registry + UI), see compose.standalone.yml.
+
+services:
+  registry-ui:
+    build: .
+    image: registry-web-ui:latest
+    pull_policy: build # "Pull and redeploy" rebuilds the image instead of looking for it in a registry
+    container_name: registry-web-ui
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    environment:
+      REGISTRY_URL: http://registry:5000
+      REGISTRY_PUBLIC_HOST: ${REGISTRY_UI_PUBLIC_HOST:?REGISTRY_UI_PUBLIC_HOST is required (public registry host shown in docker pull commands)}
+      REGISTRY_USERNAME: ${REGISTRY_UI_REGISTRY_USERNAME:?REGISTRY_UI_REGISTRY_USERNAME is required (registry htpasswd user)}
+      REGISTRY_PASSWORD: ${REGISTRY_UI_REGISTRY_PASSWORD:?REGISTRY_UI_REGISTRY_PASSWORD is required}
+      UI_USERNAME: ${REGISTRY_UI_USERNAME:?REGISTRY_UI_USERNAME is required (protects the web UI)}
+      UI_PASSWORD: ${REGISTRY_UI_PASSWORD:?REGISTRY_UI_PASSWORD is required (protects the web UI)}
+      READ_ONLY: ${REGISTRY_UI_READ_ONLY:-false}
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+networks:
+  default:
+    name: ${REGISTRY_NETWORK:-registry_default}
+    external: true
